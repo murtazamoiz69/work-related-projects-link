@@ -1,0 +1,14 @@
+# Simi with A2UI (Heal chat prototype, card C-225).
+#   site/                      the page: chat screen, A2UI renderer, Simi's tool loop (simi-engine.js), phone kit
+#   netlify/edge-functions/    /api/llm: one NVIDIA NIM call, holds the key
+# Set NVIDIA_API_KEY in Site configuration > Environment variables. Optional: NIM_MODEL, NIM_BASE_URL.
+[build]
+  publish = "site"
+  edge_functions = "netlify/edge-functions"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"

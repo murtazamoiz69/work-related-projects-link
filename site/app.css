@@ -1,0 +1,184 @@
+/* ==========================================================================
+   Chat screen, mirrored from the member app (main 96932c6, app 1.0.30):
+   screens/Home/ChatScreen.tsx and ChatMessageBubble.tsx, components/buttons/Button.tsx,
+   components/inputs/SelectableOption.tsx (pills), components/cards/Card.tsx.
+   Sizes use the phone kit's tokens (Pixel 8 scale factors), never typed values.
+   ========================================================================== */
+
+/* ---------- page ---------- */
+html,body{margin:0;height:100%;background:var(--page-bg,#F2F2F2)}
+body{font-family:"Instrument Sans",Roboto,Arial,sans-serif;color:#1D1D1B;-webkit-font-smoothing:antialiased}
+.page{display:grid;grid-template-columns:minmax(320px,420px) auto minmax(320px,460px);gap:28px;justify-content:center;align-items:start;height:100vh;padding:24px;box-sizing:border-box}
+.panel{height:calc(100vh - 48px);overflow:auto;display:flex;flex-direction:column;gap:14px;scrollbar-width:thin}
+.panel h1{font-size:19px;line-height:26px;margin:0;font-weight:600}
+.panel h2{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#617679;margin:6px 0 0;font-weight:600}
+.panel p{margin:0;font-size:13.5px;line-height:20px;color:#45585B}
+.scen{background:#fff;border:1px solid #E4E6EB;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.scen .top{display:flex;gap:10px;align-items:baseline}
+.scen .tag{font:600 11px/16px "Instrument Sans",sans-serif;color:#BA2747;background:#F9EEF0;border-radius:999px;padding:1px 8px;flex:none}
+.scen b{font-size:14px;line-height:20px;font-weight:600}
+.scen .try{font-size:12.5px;line-height:18px;color:#626262}
+.scen .acts{display:flex;gap:8px;flex-wrap:wrap}
+.pbtn{font:600 13px/18px "Instrument Sans",sans-serif;border:1px solid #BA2747;color:#BA2747;background:#fff;border-radius:8px;padding:6px 12px;cursor:pointer}
+.pbtn.fill{background:#BA2747;color:#fff}
+.pbtn:disabled{opacity:.5;cursor:default}
+.ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px;color:#45585B}
+.ctl input{font:inherit;border:1px solid #BDD2D5;border-radius:8px;padding:5px 8px;background:#fff}
+.phonecol{height:calc(100vh - 48px);display:flex;flex-direction:column;align-items:center}
+/* Narrower screens: the message log joins the scenarios column; phones see just the phone */
+@media (max-width:1180px){
+  .page{grid-template-columns:minmax(280px,380px) auto;grid-template-rows:auto;gap:20px}
+  #left{grid-row:1;grid-column:1;height:auto;max-height:calc(50vh - 34px)}
+  #right{grid-row:2;grid-column:1;height:auto;max-height:calc(50vh - 34px)}
+  .phonecol{grid-row:1 / span 2;grid-column:2}
+}
+@media (max-width:760px){
+  .page{grid-template-columns:1fr;padding:10px}
+  #left,#right{display:none}
+  .phonecol{grid-row:auto;grid-column:auto;height:calc(100vh - 20px)}
+}
+#phone{height:100%}
+.note{font-size:12px;line-height:17px;color:#617679}
+.log{display:flex;flex-direction:column;gap:6px}
+.log details{background:#fff;border:1px solid #E4E6EB;border-radius:10px;padding:6px 10px}
+.log summary{cursor:pointer;font:500 12.5px/18px "Instrument Sans",sans-serif;color:#2C3A3C;list-style:none;display:flex;gap:8px;align-items:center}
+.log summary::-webkit-details-marker{display:none}
+.log .dir{font:600 10.5px/16px ui-monospace,Consolas,monospace;border-radius:4px;padding:0 5px;flex:none}
+.log .dir.in{background:#E4F5EA;color:#1F7A44}
+.log .dir.out{background:#FFEFF3;color:#9C1F3B}
+.log pre{margin:6px 0 2px;font:11px/15px ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-word;color:#171C1C;max-height:320px;overflow:auto}
+.log .empty{font-size:12.5px;color:#9CA3AF}
+
+/* ---------- chat screen inside the phone ---------- */
+.chat{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
+.transcript{flex:1;min-height:0}
+.tpad{padding:var(--md) var(--lg);display:flex;flex-direction:column}
+/* Floating, transparent header (menu left; search + Heal mark right), white fade under it */
+.fheader{position:absolute;top:0;left:0;right:0;z-index:10;padding-top:var(--xs);pointer-events:none}
+.fheader .hrow{display:flex;align-items:center;justify-content:space-between;gap:var(--sm);padding:0 var(--lg) var(--xs);pointer-events:auto}
+.fheader .right{display:flex;align-items:center;gap:var(--md)}
+.iconbtn2{border:0;background:none;padding:0;display:grid;place-items:center;cursor:pointer;color:var(--tx)}
+.topfade{position:absolute;left:0;right:0;top:0;z-index:9;pointer-events:none;background:linear-gradient(#fff,rgba(255,255,255,0))}
+/* Day divider pill */
+.dayrow{display:flex;justify-content:center;margin-bottom:var(--md)}
+.daypill{border-radius:999px;background:var(--surface);padding:var(--xxs) var(--md)}
+
+/* Rows */
+.mrow{display:flex;flex-direction:column;margin-bottom:var(--md);animation:rise .22s cubic-bezier(.16,1,.3,1)}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.mrow.nia{align-items:flex-start}
+.mrow.user{align-items:flex-end}
+.mrow.cont{margin-top:calc(-1*var(--xs))}
+.ncol{max-width:92%;display:flex;flex-direction:column;align-items:flex-start}
+.ucol{max-width:78%;display:flex;flex-direction:column;align-items:flex-end}
+.shead{display:flex;align-items:center;gap:var(--sm);margin-bottom:var(--xs)}
+.avatar{width:calc(28px*var(--kms));height:calc(28px*var(--kms));border-radius:50%;background:var(--c-primaryMuted);display:grid;place-items:center;flex:none;
+  color:var(--p);font-weight:600;font-size:calc(28px*var(--kms)*.36);line-height:1.2}
+/* Bubbles */
+.bub{border-radius:var(--rmd);padding:var(--sm) var(--md)}
+.bub.nia{background:#fff;border:1px solid var(--bubble);box-shadow:0 1px 2px rgba(0,0,0,.08);border-radius:var(--rsm) var(--rxl) var(--rxl) var(--rxl)}
+.bub.user{background:var(--c-userBubbleBackground);color:#fff;margin-top:var(--xxs);border-radius:var(--rxl) var(--rsm) var(--rxl) var(--rxl)}
+.bub .txt{white-space:pre-wrap;word-break:break-word}
+.bub.user.photo{width:calc(240px*var(--kms));max-width:100%;padding:var(--xs);background:var(--surface);color:var(--tx)}
+.bub.user.photo img{display:block;width:100%;aspect-ratio:160/174;object-fit:cover;border-radius:var(--rlg) var(--rxs) var(--rlg) var(--rlg)}
+.bub.user.photo .txt{margin-top:var(--sm);padding:0 var(--xs)}
+.stamp{display:block;margin-top:var(--xs);font-size:var(--fxs);line-height:var(--fxs);text-align:right;color:#fff;opacity:.7}
+.bub.user.photo .stamp{color:var(--muted-a);opacity:1;margin-right:var(--xs);margin-bottom:var(--xxs)}
+.bfooter{display:flex;align-items:center;justify-content:space-between;gap:var(--sm);margin-top:var(--xs)}
+.bfooter .time{font-size:var(--fxs);line-height:var(--fxs);color:var(--muted-a)}
+.thumbs{display:flex;gap:var(--sm)}
+.thumbs button{border:0;background:none;padding:0;cursor:pointer;display:grid}
+/* Typing / live status line */
+.typingpill{display:flex;align-items:center;gap:var(--sm);min-height:calc(32px*var(--kms));padding:var(--xxs) var(--md) var(--xxs) var(--xxs);border-radius:999px;background:var(--slate)}
+.dots{display:flex;gap:var(--xs)}
+.dots i{width:calc(5px*var(--kms));height:calc(5px*var(--kms));border-radius:50%;background:#fff;opacity:.3;animation:dot 1.32s infinite}
+.dots i:nth-child(2){animation-delay:.44s}.dots i:nth-child(3){animation-delay:.88s}
+@keyframes dot{0%,40%,100%{opacity:.3}13%{opacity:1}}
+.statusrow{display:flex;align-items:center;gap:var(--sm);min-height:calc(32px*var(--kms));padding:0 var(--md) 0 var(--xxs)}
+
+/* Composer */
+.cwrap{padding:var(--md) var(--lg) var(--sm);flex:none;background:#fff}
+.cbox{background:#fff;border-radius:calc(20px*var(--kms));padding:var(--sm) var(--xs) var(--sm) var(--md);box-shadow:0 0 14px rgba(44,58,60,.17)}
+.cbox.stacked{padding:var(--md) var(--md) var(--sm);display:flex;flex-direction:column;gap:var(--sm)}
+.crow{display:flex;align-items:center;gap:var(--sm);min-height:calc(28px*var(--kms))}
+.cbox textarea{flex:1;border:0;outline:0;resize:none;background:transparent;padding:var(--xs) 0;margin:0;font:400 var(--fmd)/var(--lmd) "Instrument Sans",Roboto,Arial,sans-serif;color:var(--tx);
+  min-height:calc(28px*var(--kms));max-height:calc(96px*var(--kms));height:calc(28px*var(--kms));overflow-y:auto}
+.cbox textarea::placeholder{color:var(--dis)}
+.cbtn{border:0;background:none;padding:0;display:grid;place-items:center;cursor:pointer;color:var(--tx)}
+.cbtn.circ36{width:calc(36px*var(--kms));height:calc(36px*var(--kms));border-radius:50%}
+.cbtn.send{background:var(--c-sendInactiveBg)}
+.cbtn.send.on{background:var(--c-sendActiveBg)}
+.cbtn:disabled{cursor:default}
+.attach{display:flex;gap:var(--sm);flex-wrap:wrap}
+.thumb{position:relative}
+.thumb img{width:calc(72px*var(--kms));height:calc(72px*var(--kms));object-fit:cover;border-radius:var(--rsm);display:block}
+.thumb button{position:absolute;top:var(--xxs);right:var(--xxs);width:calc(16px*var(--kms));height:calc(16px*var(--kms));border-radius:50%;border:0;background:#fff;display:grid;place-items:center;padding:0;cursor:pointer}
+.mnote{margin:var(--sm) 0 0;text-align:center;font-size:var(--fxs);line-height:var(--lxs);color:var(--muted-a)}
+
+/* ---------- A2UI components (HEAL simi-chat catalog), drawn with the app's styles ---------- */
+/* A reply that carries a card takes the full Simi column (92%), so every card has the same width
+   and the bubble doesn't change size as the text streams in (like the app's fixed-width quoted reply). */
+.ncol.wide{width:92%}
+.ncol.wide .bub.nia{align-self:stretch}
+.a2-surface{margin-top:var(--sm)}
+.a2-surface .a2-row>.a2-btn{flex:1}
+.a2-surface.below{margin-top:var(--sm)}
+.a2-col{display:flex;flex-direction:column;gap:var(--sm)}
+.a2-row{display:flex;align-items:center;gap:var(--sm)}
+.a2-row.between{justify-content:space-between}
+.a2-row>.a2-col{min-width:0}
+.a2-row>.a2-col:first-child{flex:1}
+.a2-tight{gap:var(--xxs)}
+.a2-tight.end{flex:none;align-items:flex-end;text-align:right}
+.a2-tight.end .a2-text{white-space:nowrap}
+.a2-text{margin:0}
+/* components/cards/Card.tsx: white, radius md, 1px border, shadow sm (padding md here, lg in the app) */
+.a2-card{background:#fff;border:1px solid var(--border);border-radius:var(--rmd);box-shadow:0 1px 2px rgba(0,0,0,.08);padding:var(--md)}
+.a2-list{display:flex;flex-direction:column;gap:var(--sm)}
+.a2-divider{height:1px;background:var(--border);width:100%}
+/* Button outline sm (Simi's single-select options): 36 high, radius sm, label 15 SemiBold, primary */
+.a2-btn{height:calc(36px*var(--kmvs));padding:0 var(--lg);border-radius:var(--rsm);font:600 calc(15px*var(--kms))/var(--lmd) "Instrument Sans",Roboto,Arial,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.a2-btn.outline{background:transparent;border:1px solid var(--p);color:var(--p)}
+.a2-btn.primary{background:var(--p);border:0;color:#fff}
+.a2-btn:active{opacity:.8}
+.a2-btn:disabled{opacity:.5}
+/* One even column: every option as wide as the widest, so the stack has a clean right edge */
+.a2-options{display:grid;grid-template-columns:minmax(0,max-content);gap:var(--sm)}
+/* Button's multiline form: a long choice wraps inside the button instead of running past the edge */
+.a2-options .a2-btn{width:100%;height:auto;min-height:calc(36px*var(--kmvs));padding:var(--xs) var(--md);justify-content:flex-start;text-align:left}
+/* Plan / action button inside the bubble ("View workout plan →") */
+.a2-link{align-self:flex-start;padding:var(--sm) var(--md);border:1px solid var(--p);border-radius:999px;background:transparent;color:var(--p);font:500 var(--fsm)/var(--lsm) "Instrument Sans",Roboto,Arial,sans-serif;cursor:pointer}
+/* SelectableOption pills */
+.a2-pills{display:flex;flex-wrap:wrap;gap:var(--sm)}
+.a2-pill{display:inline-flex;align-items:center;gap:var(--xxs);min-height:calc(36px*var(--kmvs));padding:var(--sm) var(--lg);border:1px solid var(--border);border-radius:999px;background:transparent;
+  color:var(--tx2);font:500 var(--fsm)/var(--lsm) "Instrument Sans",Roboto,Arial,sans-serif;cursor:pointer}
+.a2-pills.grid{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr))}
+.a2-pills.grid .a2-pill{justify-content:center;padding-left:var(--sm);padding-right:var(--sm)}
+.a2-pill.on{background:var(--c-chipSelectedBackground);border-color:var(--c-chipSelectedBorder);color:var(--p)}
+/* Stepper (HEAL): - n unit + */
+.a2-stepper{display:flex;align-items:center;gap:var(--xs);flex:none}
+.a2-step{width:calc(28px*var(--kms));height:calc(28px*var(--kms));border-radius:50%;border:1px solid var(--border);background:#fff;color:var(--p);font:600 var(--fbase)/1 "Instrument Sans",Arial,sans-serif;cursor:pointer;display:grid;place-items:center;padding:0}
+.a2-step:disabled{color:var(--dis);cursor:default}
+.a2-qty{min-width:calc(58px*var(--kms));text-align:center;color:var(--strong)}
+/* Bar chart (HEAL): one equal grid column per bar, a single baseline, labels on two fixed lines */
+.a2-chart{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));margin-top:var(--xs)}
+.a2-bar{display:flex;flex-direction:column;align-items:stretch;border:0;background:none;padding:0;margin:0;cursor:pointer;font-family:inherit;color:var(--tx2);-webkit-tap-highlight-color:transparent}
+/* plot: value sits right on top of its bar; the tallest bar fills the plot under the value line */
+.a2-plot{height:calc(96px*var(--kms));display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:var(--xxs);border-bottom:1px solid var(--border)}
+.a2-plot i{display:block;flex:none;width:calc(16px*var(--kms));height:calc((100% - var(--lxs) - var(--xxs)) * var(--r));border-radius:var(--rxs) var(--rxs) 0 0;background:var(--p);transition:opacity .15s}
+.a2-bar-val{line-height:var(--lxs);text-align:center;color:var(--strong);font-weight:600}
+.a2-bar.zero .a2-plot i{height:0 !important}
+.a2-bar.zero .a2-bar-val{color:var(--dis);font-weight:500}
+.a2-chart.picked .a2-bar:not(.on) .a2-plot i{opacity:.3}
+.a2-bar-lbl{display:flex;flex-direction:column;align-items:center;padding-top:var(--xs);line-height:1.25}
+.a2-bar-lbl .t-over{line-height:var(--lxs);white-space:nowrap}
+.a2-bar-lbl .t-over:first-child{color:var(--tx2)}
+.a2-bar-lbl .t-over:last-child{color:var(--muted-a)}
+.a2-bar.on .a2-bar-lbl .t-over,.a2-bar.on .a2-bar-val{color:var(--p);font-weight:600}
+/* the detail under the chart keeps the same height whether or not a day is picked */
+.a2-detail{gap:var(--xxs);min-height:calc(var(--sm) + var(--lmd) + var(--xxs) + var(--detail-lines,1) * var(--lsm) + 2px);padding-top:var(--sm);border-top:1px solid var(--border)}
+.a2-text.lines{white-space:pre-line}
+/* Answered state (ChatMessageBubble actionDone): tick + success label */
+.a2-done{display:flex;align-items:center;gap:var(--xs);padding:var(--sm) 0;color:var(--c-success)}
+.a2-done .t-cap{font-weight:500;color:var(--c-success)}
+.a2-placeholder{display:block;height:8px}

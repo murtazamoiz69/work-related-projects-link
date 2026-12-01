@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simi with A2UI · HEAL chat prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="kit/heal-phone-kit.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="page">
+  <aside class="panel" id="left">
+    <h1>Simi with A2UI</h1>
+    <p>Today's Heal chat screen, with Simi able to send small interactive cards (A2UI). Simi runs on NVIDIA NIM (<span id="model">nemotron-3.5-super-vl-120b</span>) and picks each card with a tool. Typing always works too.</p>
+    <div class="ctl">
+      <label>Phone time <input type="time" id="clock"></label>
+      <button type="button" class="pbtn" id="reset">Reset chat</button>
+    </div>
+    <h2>Scenarios</h2>
+    <div id="scenarios"></div>
+    <p class="note">Card C-225 on the Heal board. Member data is made up for the prototype: a week of meals, today's plan and Day 12 of the workout plan.</p>
+  </aside>
+  <div class="phonecol"><div id="phone"></div></div>
+  <aside class="panel" id="right">
+    <h1>A2UI messages</h1>
+    <p>Every envelope between Simi and the app, newest first. <span class="dir in" style="font:600 10.5px/16px ui-monospace,monospace;background:#E4F5EA;color:#1F7A44;border-radius:4px;padding:0 5px">Simi → app</span> createSurface, updateComponents, updateDataModel. <span style="font:600 10.5px/16px ui-monospace,monospace;background:#FFEFF3;color:#9C1F3B;border-radius:4px;padding:0 5px">app → Simi</span> action.</p>
+    <div class="log" id="log"><p class="empty">Nothing yet. Run a scenario.</p></div>
+  </aside>
+</div>
+<input type="file" id="file" accept="image/*" hidden>
+<script src="kit/heal-phone-kit.js"></script>
+<script src="a2ui-renderer.js"></script>
+<script src="simi-engine.js"></script>
+<script src="chat.js"></script>
+</body>
+</html>
